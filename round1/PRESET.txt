@@ -1,0 +1,70 @@
+# The switches that --f278 expands to, as one command line (for reading).
+# Launch with the preset itself: see round1/submission/LAUNCH.txt.
+NEURON_LOGICAL_NC_CONFIG=1 torchrun --standalone --nproc_per_node=8 train.py \
+    --device-type neuron \
+    --no-eval-public \
+    --compile-optimizer \
+    --graph-split 1 \
+    --device-batch-size 24 \
+    --total-batch-size 196608 \
+    --local-window 0 \
+    --embed-grad scatter \
+    --fused-qkv \
+    --memgate-early \
+    --ngram-buckets 131072 \
+    --mlp-ratio 10 \
+    --momentum-warmup-steps 180 \
+    --ffn-type relu2 \
+    --rotary-impl flip \
+    --lean-optim \
+    --lean-sync \
+    --weight-decay 0.05 \
+    --attn-scale 0.12 \
+    --rope-base 1024 \
+    --rope-frac 0.5 \
+    --fixed-ce \
+    --ngram-wd 0.01 \
+    --mask-bos-targets \
+    --muon-norm-mm \
+    --muon-lite \
+    --xsa-lite \
+    --lerp-lite \
+    --relu2-lite \
+    --h2d-async \
+    --progress-fold \
+    --mlp-save-r \
+    --norm-save-bf16 \
+    --seed-cache \
+    --div-cache \
+    --embed-dma \
+    --head-ce-nki \
+    --flat-optim \
+    --cooldown-fraction 0.45 \
+    --nki-block-bwd3 \
+    --nki-bbw-sums nki \
+    --nki-bbw-dedup \
+    --nki-bbw-fp8b \
+    --nki-bbw-train-mix0 \
+    --seed 54 \
+    --flat-chunks 16777216 \
+    --coef-early \
+    --head-fused-nki \
+    --nki-attn-fwd \
+    --nki-attn-fix \
+    --nki-bbw-b3b7 \
+    --nki-bbw-f8e \
+    --nki-dma-coalesce \
+    --nki-dma-coal-attn w \
+    --nki-dma-coal-b3a c \
+    --nki-dma-coal-b2 c \
+    --embed-dma6 \
+    --flat-ag-views bf16 \
+    --nki-bbw-save-raw \
+    --flat-pack-nki \
+    --grad-hub \
+    --doc-mask \
+    --nki-bbw-f8x \
+    --ema-halflives 200 \
+    --ema-final 200 \
+    --nki-glue \
+    --nki-glue-exact

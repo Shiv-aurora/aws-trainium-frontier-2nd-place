@@ -1,0 +1,90 @@
+# The switches that --preset r2-cand-f39 turns on, as one command line (for reading).
+# Launch with the preset itself: see round2/submission/LAUNCH.txt.
+NEURON_LOGICAL_NC_CONFIG=2 torchrun --standalone --nproc_per_node=64 train.py \
+    --compile \
+    --compile-blocks \
+    --embed-scatter \
+    --stack-scalars \
+    --rotary-flip \
+    --relu2-lite \
+    --div-cache \
+    --mlp-recompute \
+    --scalars-unbind \
+    --loss-inline \
+    --loader stream \
+    --device-batch-size 2 \
+    --total-batch-size 1048576 \
+    --qk-scale 1.2 \
+    --muon-momentum nanochat \
+    --depth 24 \
+    --flat-optim \
+    --flat-grad-pack \
+    --muon-fused \
+    --adamw-fused \
+    --fetch-ahead \
+    --wire-weights-buf16 \
+    --ve-shared 1 \
+    --emb-lazy \
+    --emb-compact 3072 \
+    --ve-gate-matmul \
+    --emb-direct \
+    --collective-rehearsal \
+    --seed 42 \
+    --data-offset 0 \
+    --fallback-seqs 1 \
+    --nanochat-rules branch \
+    --expected-tokens 11900000000 \
+    --schedule time \
+    --checkpoint-reserve 120 \
+    --ngram 280000000 \
+    --ngram-rank 256 \
+    --ngram-defer \
+    --muon-pack copy \
+    --pace-skip wide \
+    --ngram-on-disk \
+    --ngram-bits 4 \
+    --ngram-round save \
+    --ngram-ahead \
+    --loader-ahead \
+    --grad-late \
+    --nb-writes \
+    --memo 10000000000 \
+    --memo-rank 64 \
+    --memo-top 0.5 \
+    --memo-ways 4 \
+    --memo-dense 32 \
+    --memo-drop 0.875 \
+    --memo-drop-until 0.65 \
+    --xsa 24 \
+    --ngram-canon \
+    --ngram-host fast \
+    --grad-accum-bwd inplace \
+    --reserve-copy net \
+    --xsa-form 3 \
+    --ngram-ahead-at post-bwd \
+    --ngram-slots after \
+    --final-lr-frac 0 \
+    --table-lr-kit \
+    --loader-spread 40 \
+    --wire-grad-muon16 \
+    --gate-pad \
+    --ngram-pack ranks \
+    --reserve-by parts \
+    --save-crc ranks \
+    --save-write ranks \
+    --qa-mix 0.02:0.5 \
+    --plan-early \
+    --sdk-bucket-mb 4096 \
+    --brackets 0.02:nest=2:from=0.75:until=1 \
+    --qa-answer-weight 12 \
+    --qk-norm-form 1 \
+    --x0-grad-sum \
+    --grad-accum-first write \
+    --adamw-tail \
+    --optim-scalars top \
+    --pstore 1071000000 \
+    --pstore-admit 7 \
+    --doc-mask \
+    --doc-bounds \
+    --pstore-rung 6 \
+    --pstore-fast-admit

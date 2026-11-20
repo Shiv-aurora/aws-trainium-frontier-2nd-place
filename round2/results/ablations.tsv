@@ -1,0 +1,17 @@
+family	change	source	base_run	new_run	base_bpb	base_core	new_bpb	new_core	d_bpb	d_core	note
+host memory	n-gram table rows 64 -> 256 values	harness	L1-1	L1-2	0.7240	0.2844	0.7150	0.2832	-0.0090	-0.0012	bundled with nanochat's optimizer rules
+host memory	add the one-touch memory (10B rows)	harness	L1-2	L1-3	0.7150	0.2832	0.6919	0.2792	-0.0231	-0.0041	
+host memory	n-gram rows 256 -> 512 values	harness	L2-5	L2-4	0.6790	0.2756	0.6783	0.2601	-0.0007	-0.0155	
+host memory	n-gram rows 256 -> 512 values + canonical keys	harness	L1-17	L1-18	0.6820	0.3629	0.6920	0.3466	0.0100	-0.0164	both arms also trained on a small share of program-generated exercises (not in the final recipe)
+format text	question layouts (2% of characters)	harness	L1-3	L1-4	0.6919	0.2792	0.6933	0.3117	0.0014	0.0326	
+format text	bracket documents (0.5%)	harness	L1-4	L1-7	0.6933	0.3117	0.7008	0.3351	0.0075	0.0233	
+format text	answer weight 1 -> 8	harness	L1-7	L1-11	0.7008	0.3351	0.7000	0.3428	-0.0008	0.0077	
+format text	all three, rebuilt data pipeline	harness	L2-6	L2-7	0.6785	0.2690	0.6802	0.3347	0.0017	0.0657	
+format text	all three, second base	harness	L2-10	L2-16	0.6855	0.2783	0.6866	0.3479	0.0011	0.0696	bundled with a passage-store admission change
+format text	answer weight 8 -> 12	harness	L2-17	L2-19	0.6729	0.3649	0.6734	0.3666	0.0005	0.0018	
+architecture and size	document masking	harness	L2-16	L2-17	0.6866	0.3479	0.6729	0.3649	-0.0138	0.0170	bundled with a passage-store admission change
+architecture and size	26x1664 -> 24x1536 (+27% tokens)	harness	L1-16	L1-17	0.6878	0.3612	0.6820	0.3629	-0.0058	0.0018	both arms also trained on a small share of program-generated exercises (not in the final recipe)
+architecture and size	24x1536 -> 22x1408 (more tokens)	harness	L1-18	L1-19	0.6920	0.3466	0.6921	0.3466	0.0001	0.0000	both arms also trained on a small share of program-generated exercises (not in the final recipe)
+architecture and size	24 -> 22 layers at width 1536 (+21% tokens)	harness	L2-17	L2-25T	0.6729	0.3649	0.6789	0.3467	0.0060	-0.0181	
+format text	all three, chip pair 1	own full-length run	pair1_without	pair1_with	0.6740	0.2875	0.6730	0.3591	-0.0010	0.0716	
+format text	all three, chip pair 2	own full-length run	pair2_without	pair2_with	0.6985	0.2844	0.6748	0.3602	-0.0237	0.0758	the two runs also differ in other components, so their bpb is not comparable

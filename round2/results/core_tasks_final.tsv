@@ -1,0 +1,24 @@
+task	accuracy	centered
+agi_eval_lsat_ar	0.2261	0.0326
+arc_challenge	0.4130	0.2173
+arc_easy	0.7125	0.6167
+bigbench_cs_algorithms	0.4561	0.4561
+bigbench_dyck_languages	0.8060	0.8060
+bigbench_language_identification	0.2646	0.1910
+bigbench_operators	0.1905	0.1905
+bigbench_qa_wikidata	0.5642	0.5642
+bigbench_repeat_copy_logic	0.0000	0.0000
+boolq	0.6994	0.2089
+commonsense_qa	0.6175	0.5219
+copa	0.6800	0.3600
+coqa	0.3415	0.3415
+hellaswag	0.5985	0.4646
+hellaswag_zeroshot	0.5954	0.4605
+jeopardy	0.1814	0.1814
+lambada_openai	0.4731	0.4731
+openbook_qa	0.3880	0.1840
+piqa	0.7514	0.5027
+squad	0.5861	0.5861
+winograd	0.6630	0.3260
+winogrande	0.5762	0.1523
+CORE (mean of centered)		0.3562

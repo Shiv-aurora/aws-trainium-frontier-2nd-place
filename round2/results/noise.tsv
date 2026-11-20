@@ -1,0 +1,6 @@
+run	entry	trained_and_scored_by	date	bpb	core
+own	L2-19 twin	my server	2026-10-26	0.67309	0.35625
+harness_1	L2-19	competition harness	2026-10-22	0.67338	0.36664
+harness_2	L2-19R	competition harness	2026-10-27	0.68183	0.35048
+harness_3	L2-19R2	competition harness	2026-10-30	0.68191	0.35436
+harness_4	L2-19R3	competition harness	2026-11-03	0.68176	0.34929

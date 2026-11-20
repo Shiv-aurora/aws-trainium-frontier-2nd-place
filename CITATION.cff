@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite them as below."
+title: "Training a Language Model from Scratch in Four Hours on Trainium2: 2nd place, AWS Trainium Frontier Competition"
+type: software
+authors:
+  - family-names: Arora
+    given-names: Shivam
+repository-code: "https://github.com/Shiv-aurora/aws-trainium-frontier-2nd-place"
+license: Apache-2.0
+date-released: "2026-11-20"
+keywords:
+  - Trainium2
+  - AWS Neuron
+  - language model pretraining
+  - NKI
+  - Muon

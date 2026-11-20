@@ -1,0 +1,6 @@
+component	family	d_bpb	d_core	source
+Throughput: kernels, fp8, overlapping compute with communication	throughput	-0.035	+0.037	github.com/Danishlynx/trainium-frontier-them-bones round2/README.md (self-reported, their machine)
+Recipe and shape: value embeddings, 18x1536, schedule, weight decay	architecture and size	-0.033	+0.048	same
+The two tables	host memory	-0.049	-0.012	same
+Mixture of experts	architecture and size	-0.009	+0.011	same
+Re-laid text and data selection	format text	-0.003	+0.053	same

@@ -1,0 +1,14 @@
+aws-trainium-frontier-2nd-place
+Copyright 2026 Shivam Arora
+
+This repository's training code is built on the AWS Trainium Frontier starter kit:
+  Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+  Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Parts of the model and optimizer follow designs published in nanochat
+(https://github.com/karpathy/nanochat, MIT License) and modded-nanogpt
+(https://github.com/KellerJordan/modded-nanogpt, MIT License). The host n-gram
+table follows nanochat pull request #854.
+
+This is an independent competition entry, not an official AWS repository.
+AWS, Trainium and Neuron are trademarks of Amazon.com, Inc. or its affiliates.
