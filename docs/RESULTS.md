@@ -140,15 +140,136 @@ Two lessons follow.
 
 ## What did not work
 
-- **Short runs as a filter.** A variant that beat the recipe by 0.0055 bpb after 300 steps scored 0.709 bpb and 0.306
-  CORE at full length, against 0.673 and 0.356. Every decision in the final recipe was made on full-length runs.
-- **Wider n-gram rows.** 512 values per row instead of 256: −0.001 bpb and −0.016 CORE alone, and +0.010 bpb and
-  −0.016 CORE in a pair that also changed the hash keys.
-- **Trading depth for tokens past 24 layers.** 22 layers at width 1536 read 21% more tokens and lost 0.006 bpb and
-  0.018 CORE; 22 x 1408 tied.
-- **A larger answer weight.** 8 → 12 changed nothing measurable (the final recipe kept 12).
-- **Verdicts that did not transfer.** In the one-chip setting of Round 1, SwiGLU beat ReLU² at an MLP ratio of 2 and
-  lost at 8, and all-global attention won at one stage and lost at another.
+The harness scored 33 more full-length variants after the final recipe, I ran others on my own server, and short probes
+screened many more. Several lowered bpb by up to 0.011 against the final code on the same machine, but none raised CORE
+beyond the noise.
+
+How to read the table:
+
+- Each row is a pair of full four-hour runs. H = trained and scored by the competition's harness; S = trained and scored
+  on my server with the same evaluation code.
+- The harness machine ran slower after the final recipe's first run. So a change made directly on the final code is
+  read against the mean of that code's three later harness runs (0.6818 / 0.3514), not against its first.
+- Most CORE differences lie inside the standard deviation of a pair (about 0.011). I read those as no gain, not as
+  losses.
+
+The run labels of both arms of every row are in
+[round2/results/did_not_work.tsv](../round2/results/did_not_work.tsv).
+
+| Change | Δ bpb | Δ CORE | Run | Note |
+|---|---:|---:|:-:|---|
+| **More of what worked** | | | | |
+| n-gram rows, 256 → 512 values | −0.001 | −0.016 | H | also in the table above |
+| n-gram table with 1.5x the rows | −0.002 | 0.000 | H | on a variant without memory or store |
+| n-gram table learning rate x30 | +0.003 | 0.000 | H | |
+| memory with 4x the rows (4×10^10) | 0.000 | +0.005 | S | |
+| the same, on the harness machine | +0.036 | −0.020 | H | its 320 GB of rows spilled from shared memory to disk |
+| question layouts at 4% of characters instead of 2% | +0.002 | +0.002 | H | |
+| question layouts at 5% instead of 2% | +0.002 | −0.007 | H | earlier base |
+| answer weight 12 → 16 | 0.000 | +0.001 | H | |
+| **More recall** | | | | |
+| memory written from a pass over training text at the end of the run | −0.010 | −0.009 | H | |
+| passage store: scan speed and anchor settings | −0.003 | −0.002 | H | |
+| memory and store replaced by hashed n-gram input embeddings | +0.034 | +0.001 | H | base differs slightly |
+| hashed n-gram input embeddings added | +0.005 | - | S | at matched steps; bundled with a second change |
+| **Data selection** | | | | |
+| documents the store saw 2-7 times but did not keep | −0.002 | +0.002 | H | second pair −0.001 / −0.001 |
+| repeated text first | −0.007 | −0.018 | H | bundled with memory withholding, which the recipe keeps |
+| quality-filtered documents, last quarter | +0.014 | −0.008 | S | harness, with a factual score: +0.003 / −0.007 |
+| explanatory documents, selected and repeated, last quarter | +0.011 | −0.002 | S | harness: +0.009 / −0.007 |
+| question-answer documents, late in the run | +0.016 | −0.011 | S | two harness mixes: +0.013 / −0.010 and +0.024 / −0.018; all bundled with other data changes |
+| **Other made text and objectives** | | | | |
+| multiple-choice twins of the corpus's short-answer pairs | −0.001 | −0.007 | H | |
+| continuation documents (2%, last quarter) | +0.001 | +0.009 | H | inside the noise |
+| four more layout kinds | +0.001 | −0.006 | H | with a document selection |
+| fill-in-the-middle on half the documents | +0.012 | −0.001 | H | base differs slightly |
+| loss masked at each document's first token | 0.000 | −0.002 | H | |
+| **Network and optimizer** | | | | |
+| depth 24 → 22 at width 1536 (+21% tokens) | +0.006 | −0.018 | H | also in the table above |
+| depth grown from 12 to 24 layers at 35% of the run | −0.003 | −0.005 | H | |
+| recurrent core (639M) in place of the transformer | +0.036 | −0.050 | S | |
+| weight decay on the residual scalars, with an attention window | +0.046 | −0.060 | S | harness: +0.041 / −0.054 |
+| 256-token attention window for the first 60% of the run | +0.003 | +0.004 | S | |
+| cosine warm-down instead of linear | +0.004 | −0.011 | S | |
+| half the batch, twice the steps (+7% tokens) | +0.012 | +0.001 | S | |
+| gate on each head's attention output | +0.001 | −0.014 | H | with answer weight 6 |
+| rotary on half the dimensions with a key offset, and a lookup layer | +0.003 | −0.013 | H | |
+| **Speed** | | | | |
+| NKI kernel for the output head and loss | 0.000 | −0.002 | H | +1.7% tokens/s |
+
+### What the failures say
+
+- **More of what worked did not help.** Each working component had saturated at the recipe's setting: wider rows, more
+  rows, a higher table learning rate, more memory, more question layouts and a higher answer weight all stayed inside
+  the noise or lowered CORE.
+  - The larger memory was also fragile. On my server it changed nothing. On the harness machine its 320 GB of rows
+    spilled from shared memory to disk, and the run lost 0.036 bpb and 0.020 CORE.
+- **More recall moved loss, not answers.**
+  - Writing the memory from a pass over the training text at the end of the run lowered bpb by 0.010 and CORE by 0.009.
+  - Replacing the memory and the passage store with hashed n-gram input embeddings cost 0.034 bpb and left CORE
+    unchanged.
+  - Added beside the n-gram table, the same embeddings gave nothing at full length, plausibly because the table already
+    keys the same short contexts. On a small rig their gain fell from 0.055 bpb at 7M training tokens to 0.005 at 115M.
+- **No rule for choosing training documents raised CORE.**
+  - The late selections raised bpb by 0.009 to 0.024.
+  - Question-answer documents sent as they occur did not raise CORE. The same kind of content, re-laid in the
+    evaluation's format, did.
+- **Other made text and objectives did not help.** One later change raised CORE by more than a pair's standard deviation:
+  bracket documents laid out with Input/Output labels, closing brackets counted as answers (+0.013 CORE at unchanged
+  bpb). It was not replicated.
+- **The largest loss was a setting, not an idea.**
+  - Weight decay of 4.0 on the residual scalars, at that group's learning rate, shrinks them by 2.8% a step. They fell
+    from 1.10 to 0.02 within 500 steps, so the 24 layers barely composed.
+  - An 800-step GPU proxy had shown the same change as a 0.009 bpb gain.
+
+### Stopped by short probes
+
+These designs never reached a full run:
+
+| Design | What the probe showed |
+|---|---|
+| product-key memory layer | 18% slower, no lower loss |
+| dense MLP eight times wide, standing in for a mixture of experts | 34% slower; net +0.0065 bpb at 3,000 steps |
+| causal depthwise convolutions in each block | 24% slower; the gain of a 12-layer proxy fell from 0.017 to 0.009 bpb between 800 and 2,400 steps, and its CORE gain vanished |
+| differential attention | 15% slower, net worse |
+| attention removed from 11 of the 24 layers | 15% faster, +0.010 bpb at 1,000 steps |
+| depth-scaled layer norm | +0.27 nats by step 300 |
+| batches of 2M tokens | no faster |
+| a gated difference of two causal attention reads added to the residual stream | clean 300-step probe, then NaN at step 697 of a full run |
+| FP8 through the compiler's cast | an isolated MLP forward 1.44x faster, a training step only 2.3% faster; the backward cast added nothing |
+| scoring documents in a helper thread inside the training process | step time 1.21 s → 2.35 s |
+| CORE scored with a 4,096-token context | 2.2x the scoring time, CORE 0.001 lower |
+
+### Short runs as a filter
+
+- After 300 steps, a recurrent-core variant read 0.0055 bpb below a transformer variant of the recipe. Four 300-step
+  runs of the same design read between −0.006 and +0.010 against it.
+- At full length it scored 0.709 bpb and 0.306 CORE, against the recipe's 0.673 and 0.356.
+- The store-complement selection read −0.005 bpb on a 3,000-step proxy and nothing at full length.
+- Two of the clear losses showed early in quantities a probe can log, but my probes did not gate on them:
+  - the residual scalars had collapsed by step 500;
+  - the memory's placement depended on the free memory of the machine that ran it.
+- Step time, which every probe did gate on, caught the slow designs.
+- In the one-chip setting of Round 1, SwiGLU beat ReLU² at an MLP ratio of 2 and lost at 8, and all-global attention
+  won at one stage and lost at another.
+
+### Round 1 (one chip)
+
+The one-chip round, scored on bpb alone, showed the same saturation. Moving tuned settings lost in both directions:
+learning rates, cooldown, warmup, batch size and MLP ratio. Additions from the speedrun literature gave nothing,
+including U-Net skips, backout, a gated previous-token mix and a parallel block. A multi-token prediction head cost
+0.037 bpb. A wider n-gram embedding lowered training loss but raised bpb. Several hand-written NKI kernels were slower
+than the compiler's code. [round1/README.md](../round1/README.md#what-did-not-work) lists about forty such runs.
+
+### Excluded by the rules
+
+Two methods are not in the recipe because the competition's rules excluded them. Their measurements fit the pattern
+above:
+
+- **A store of next-token counts for 8-token contexts, gathered during the run.** It lowered bpb by 0.014 on its first
+  test and by 0.090 at its largest, with CORE unchanged (−0.005, then 0.000, the latter with other changes).
+- **Program-generated exercises** (bracket closing, operators, lists, sums). They raised CORE by 0.036 at unchanged bpb
+  (+0.001).
 
 ## The data files
 
@@ -158,10 +279,12 @@ All scores are bpb (lower is better) and CORE (higher is better).
 |---|---|
 | [`all_scored.tsv`](../round2/results/all_scored.tsv) | Every run the competition's harness trained and scored for me, in the order I sent them. `entry` is my run label. Runs whose label ends in `g` used methods I treated as a gray area under the rules (for example an in-run count store or program-generated exercises), and most L1 runs from L1-6 on also trained on a small share of program-generated exercises. The final recipe uses neither. The pairs above use such runs only in the rows marked †, where both arms carried the same exercises. |
 | [`ablations.tsv`](../round2/results/ablations.tsv) | The matched pairs above, with the run labels of both arms and a note for every pair that changed more than one thing. Built by `scripts/make_figures.py`. |
+| [`did_not_work.tsv`](../round2/results/did_not_work.tsv) | Every full-length change in [What did not work](#what-did-not-work), with the run labels of both arms and a note for every pair that changed more than one thing. Built by `scripts/did_not_work.py`. |
 | [`noise.tsv`](../round2/results/noise.tsv) | The final code trained and scored five times: once on my server, four times by the harness. |
 | [`core_tasks_final.tsv`](../round2/results/core_tasks_final.tsv) | Per-task accuracy and centered accuracy of the final recipe (my server). |
 | [`core_tasks_format_pairs.tsv`](../round2/results/core_tasks_format_pairs.tsv) | Per-task centered accuracy for the two own pairs, with and without the format-aligned text. |
 | [`final_board.tsv`](../round2/results/final_board.tsv) | The final Round 2 leaderboard (top 10). |
 | [`independent_ladder.tsv`](../round2/results/independent_ladder.tsv) | The per-component numbers the third-place entry published. |
 
-Rebuild `ablations.tsv` and the figures from these files with `python3 scripts/make_figures.py`.
+Rebuild `ablations.tsv` and the figures from these files with `python3 scripts/make_figures.py`, and `did_not_work.tsv` with
+`python3 scripts/did_not_work.py`.

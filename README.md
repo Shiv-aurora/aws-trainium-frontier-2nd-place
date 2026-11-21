@@ -40,6 +40,9 @@ is better): mine was 0.0248.
 - **The network buys both.** More tokens, document masking and the model's shape moved bpb and CORE together.
 - **Single runs are noisy.** The same code scored between 0.349 and 0.367 CORE across four scored runs. I judged
   every change on full four-hour runs, with that noise in view.
+- **Most of what I tried did not help.** More of each working component, more recall, data selection, other made text,
+  and changes to the network and optimizer: [docs/RESULTS.md](docs/RESULTS.md#what-did-not-work) lists each one against a
+  matched base, with the causes of the clear losses.
 
 <p align="center">
   <img src="assets/fig1_loss_vs_answers.png" alt="Change in bpb against change in CORE for matched pairs of full runs" width="860">
@@ -55,17 +58,17 @@ round2/
   submission/        the exact scored files: train.py, inference.py, SHA256SUMS, LAUNCH.txt
   RECIPE.md          all 87 switches of the scored preset, with the help text train.py declares for each
   PRESET.txt         the same switches as one command line
-  results/           every scored run, matched pairs, per-task scores, the noise runs, the final board
+  results/           every scored run, matched pairs, what did not work, per-task scores, the noise runs, the board
 round1/
   submission/        the Round 1 package (one chip, 30 minutes)
   KERNELS.md         index of the 45 NKI kernels in it
   PRESET.txt         the switches its preset expands to
 docs/
   TECHNIQUES.md      how each part of the recipe works
-  RESULTS.md         what each part bought, the noise, and what did not work
+  RESULTS.md         what each part bought, the noise, and everything that did not work
   THROUGHPUT.md      how the step got fast on Trainium2
   CODE-MAP.md        where each technique lives in train.py, by line
-scripts/             rebuild RECIPE.md, PRESET.txt, CODE-MAP.md, KERNELS.md, the figures and ablations.tsv
+scripts/             rebuild RECIPE.md, PRESET.txt, CODE-MAP.md, KERNELS.md, the figures and the result tables
 assets/              the figures
 ```
 
@@ -105,8 +108,8 @@ The training script is one file of 16,532 lines because the scored code had a 1 
 For scale: the competition's starter model scores about 0.797 bpb and 0.208 CORE (as measured by the third-place
 entrant), and my first full four-hour run scored 0.724 and 0.284.
 
-[docs/RESULTS.md](docs/RESULTS.md) has every matched pair, the per-task breakdown, the noise analysis and the list of
-things that did not work. The raw numbers are in [round2/results/](round2/results/).
+[docs/RESULTS.md](docs/RESULTS.md) has every matched pair, the per-task breakdown, the noise analysis and every change
+that did not work, each against a matched base. The raw numbers are in [round2/results/](round2/results/).
 
 ## Running it
 
@@ -139,8 +142,9 @@ The final Round 2 checkpoint (121 GB) is not hosted here.
 
 - **Spend each resource on the score it can move.** Host-memory tables bought bpb and no CORE; format-aligned text
   bought CORE and no bpb; only a better network, or more tokens through it, bought both.
-- **Judge on full-length runs.** A variant that led by 0.0055 bpb after 300 steps finished at 0.709 bpb and 0.306
-  CORE, against the recipe's 0.673 and 0.356. Several architecture verdicts also flipped with scale.
+- **Judge on full-length runs.** A recurrent-core variant that led a transformer variant of the recipe by 0.0055 bpb
+  after 300 steps finished at 0.709 bpb and 0.306 CORE, against the recipe's 0.673 and 0.356. Several architecture
+  verdicts also flipped with scale.
 - **Measure the noise before reading a result.** CORE's standard deviation across runs of the same code was about
   0.008, so one pair of runs cannot resolve a CORE change under about 0.015.
 - **Speed is the largest lever left.** The third-place entry ran 1.45x more tokens per second with FP8 NKI kernels.

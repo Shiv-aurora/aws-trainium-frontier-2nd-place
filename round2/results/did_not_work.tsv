@@ -1,0 +1,45 @@
+group	change	measured_by	base_run	new_run	base_bpb	base_core	new_bpb	new_core	d_bpb	d_core	note
+more of what worked	n-gram rows of 512 values instead of 256	harness	L2-5	L2-4	0.6790	0.2756	0.6783	0.2601	-0.0007	-0.0155	
+more of what worked	n-gram rows of 512 values instead of 256, with case-folded hash keys	harness	L1-17	L1-18	0.6820	0.3629	0.6920	0.3466	0.0100	-0.0164	both arms also trained on program-generated exercises; the final recipe keeps the case-folded keys
+more of what worked	n-gram table with 1.5x the rows (420M)	harness	L3-6b	L3-7	0.7162	0.3525	0.7141	0.3522	-0.0021	-0.0003	on a variant without the memory and the passage store
+more of what worked	n-gram table learning rate x30	harness	mean of L2-19R, L2-19R2, L2-19R3	L2-38	0.6818	0.3514	0.6847	0.3513	0.0029	-0.0001	
+more of what worked	memory with 4x the rows (4e10)	harness	mean of L2-19R, L2-19R2, L2-19R3	L2-35T	0.6818	0.3514	0.7181	0.3318	0.0363	-0.0196	the harness machine spilled the 320 GB of rows from shared memory to disk; on my server the same change measured 0.0000 / +0.0046 (see below)
+more of what worked	question layouts at 4% of characters instead of 2%	harness	mean of L2-19R, L2-19R2, L2-19R3	L3-2	0.6818	0.3514	0.6833	0.3536	0.0015	0.0022	
+more of what worked	question layouts at 5% of characters instead of 2%	harness	L1-7	L1-8	0.7008	0.3351	0.7026	0.3282	0.0019	-0.0068	earlier base
+more of what worked	answer weight 12 instead of 8	harness	L2-17	L2-19	0.6729	0.3649	0.6734	0.3666	0.0005	0.0018	kept in the final recipe
+more of what worked	answer weight 16 instead of 12	harness	mean of L2-19R, L2-19R2, L2-19R3	L3-1	0.6818	0.3514	0.6819	0.3523	0.0000	0.0009	
+more of what worked	question layouts at 4% and answer weight 16 together	harness	L2-37	L3-10	0.6825	0.3608	0.6842	0.3555	0.0018	-0.0052	on the continuation-documents variant
+more of what worked	memory with 4x the rows (4e10)	my server	S5162	S5637	0.6730	0.3591	0.6730	0.3637	0.0000	0.0046	
+more recall	memory written from a pass over training text at the end of the run	harness	mean of L2-19R, L2-19R2, L2-19R3	L3-3	0.6818	0.3514	0.6715	0.3424	-0.0103	-0.0090	also adds a scoring-time guard against non-finite values, which does not change the model
+more recall	passage store: scan speed and anchor settings	harness	L3-27	L3-28	0.6800	0.3522	0.6772	0.3499	-0.0028	-0.0023	
+more recall	memory and passage store replaced by hashed n-gram input embeddings	harness	mean of L2-19R, L2-19R2, L2-19R3	L3-6b	0.6818	0.3514	0.7162	0.3525	0.0344	0.0011	bundled with other changes, so the difference is not this change's alone
+more recall	made documents kept out of the memory	harness	L1-11	L1-13	0.7000	0.3428	0.6999	0.3426	0.0000	-0.0002	
+more recall	hashed n-gram input embeddings, with a long-document filter	my server	S6394D (adjusted)	S6974	0.6704		0.6751	0.3511	0.0047		the base lost steps to a faulty host, so its bpb is adjusted to the arm's step count; CORE not comparable
+data selection	documents the passage store saw 2-7 times but did not keep	harness	mean of L2-19R, L2-19R2, L2-19R3	L2-42	0.6818	0.3514	0.6802	0.3529	-0.0016	0.0015	
+data selection	documents the passage store saw 2-7 times but did not keep (second pair)	harness	L3-3	L3-5	0.6715	0.3424	0.6707	0.3411	-0.0008	-0.0013	
+data selection	repeated text first, with the memory withheld from 75% of sequences	harness	L1-4	L1-5	0.6933	0.3117	0.6866	0.2942	-0.0067	-0.0175	bundled with other changes, so the difference is not this change's alone; the final recipe keeps the memory withholding
+data selection	quality-filtered documents with a factual-text score, last quarter	harness	L3-10	L3-19	0.6842	0.3555	0.6874	0.3483	0.0032	-0.0072	
+data selection	explanatory documents selected and repeated, last quarter	harness	L3-17	L3-18	0.6808	0.3524	0.6899	0.3452	0.0091	-0.0072	
+data selection	question-answer documents at a high share from 66% of the run	harness	L3-44	L3-53	0.6727	0.3499	0.6967	0.3315	0.0240	-0.0184	bundled with other changes, so the difference is not this change's alone
+data selection	question-answer documents in the last quarter	harness	L3-44	L3-54	0.6727	0.3499	0.6858	0.3401	0.0132	-0.0098	bundled with other changes, so the difference is not this change's alone
+data selection	quality-filtered documents, last quarter	my server	S7632	S7590	0.6756	0.3557	0.6899	0.3476	0.0143	-0.0081	
+data selection	explanatory documents selected and repeated, last quarter	my server	S7632	S7527	0.6756	0.3557	0.6863	0.3537	0.0107	-0.0020	
+data selection	question-answer documents late in the run	my server	S10216	S10759	0.6724	0.3550	0.6881	0.3445	0.0157	-0.0106	bundled with other changes, so the difference is not this change's alone
+other made text and objectives	multiple-choice twins of the corpus's short-answer pairs, answers weighted 2	harness	L2-5	L2-6	0.6790	0.2756	0.6785	0.2690	-0.0005	-0.0066	
+other made text and objectives	continuation documents, 2% of characters in the last quarter	harness	mean of L2-19R, L2-19R2, L2-19R3	L2-37	0.6818	0.3514	0.6825	0.3608	0.0006	0.0094	inside the noise
+other made text and objectives	more layout kinds (passage turns, link cuts, repeated question-answer rows, group marks)	harness	L3-10	L3-11	0.6842	0.3555	0.6853	0.3496	0.0011	-0.0060	bundled with other changes, so the difference is not this change's alone
+other made text and objectives	fill-in-the-middle on 50% of documents	harness	L3-44	L3-55	0.6727	0.3499	0.6842	0.3488	0.0115	-0.0010	the base differs slightly: it also uses a linear warm-down and drops retrieved notes
+other made text and objectives	loss masked at each document's first token	harness	L2-17	L2-24T	0.6729	0.3649	0.6730	0.3626	0.0001	-0.0023	
+network and optimizer	depth 22 instead of 24 at width 1536 (+21% tokens)	harness	L2-17	L2-25T	0.6729	0.3649	0.6789	0.3467	0.0060	-0.0181	
+network and optimizer	progressive depth: 12 layers grown to 24 at 35% of the run	harness	L3-28	L3-29	0.6772	0.3499	0.6744	0.3447	-0.0028	-0.0052	
+network and optimizer	weight decay 4.0 on the residual scalars, with a 256-token attention window for 60% of the run	harness	L3-17	L3-20	0.6808	0.3524	0.7216	0.2979	0.0408	-0.0544	the residual scalars fell from 1.10 to 0.02 within 500 steps
+network and optimizer	per-head attention-output gate at 64x learning rate, with answer weight 6	harness	L3-30L	L3-40	0.6742	0.3572	0.6755	0.3435	0.0013	-0.0137	bundled with other changes, so the difference is not this change's alone
+network and optimizer	half rotary with a key offset, with a lookup layer	harness	L1-7	L1-10	0.7008	0.3351	0.7034	0.3216	0.0026	-0.0135	bundled with other changes, so the difference is not this change's alone
+network and optimizer	product-key memory layer, 1-sqrt warm-down, three format variants, a second document selection, retrieved notes and an NKI loss kernel	harness	L3-40	L3-44	0.6755	0.3435	0.6727	0.3499	-0.0028	0.0064	bundled with other changes, so the difference is not this change's alone; the run also turned progressive depth and the attention window off
+network and optimizer	larger pool for packing related documents	harness	L3-67	L3-70	0.6774	0.3539	0.6777	0.3509	0.0003	-0.0030	
+network and optimizer	recurrent core (639M) in place of the transformer	my server	S6084	F11251	0.6731	0.3563	0.7093	0.3061	0.0363	-0.0502	led a transformer variant of the recipe by 0.0055 bpb after 300 steps; four 300-step runs of the same design read -0.006 to +0.010 against it
+network and optimizer	weight decay 4.0 on the residual scalars, with a 256-token attention window for 60% of the run	my server	S7632	S8157B	0.6756	0.3557	0.7213	0.2959	0.0457	-0.0599	the residual scalars fell from 1.10 to 0.02 within 500 steps
+network and optimizer	256-token attention window for the first 60% of the run	my server	f140 line	S8449	0.6718	0.3524	0.6744	0.3564	0.0026	0.0040	
+network and optimizer	cosine warm-down over the last half instead of linear	my server	S5017	S5188	0.6748	0.3602	0.6787	0.3492	0.0039	-0.0110	
+network and optimizer	half the batch (524,288 tokens) and twice the steps	my server	S8279	S8338	0.6697	0.3531	0.6814	0.3539	0.0117	0.0007	+6.9% tokens
+speed	NKI kernel for the output head and loss	harness	mean of L2-19R, L2-19R2, L2-19R3	L2-36T	0.6818	0.3514	0.6820	0.3498	0.0002	-0.0016	+1.7% tokens per second
