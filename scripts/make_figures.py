@@ -10,6 +10,8 @@ Inputs, all in round2/results/:
 Run from the repository root:  python3 scripts/make_figures.py
 """
 import csv
+import math
+import statistics
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -84,26 +86,38 @@ with open(R + "ablations.tsv", "w") as f:
 
 ind = list(csv.DictReader(open(R + "independent_ladder.tsv"), delimiter="\t"))
 
-# ---------------------------------------------------------------- Figure 1: what each technique buys
+# ---------------------------------------------------------------- Figure 1: change in CORE against change in bpb
+noise = [r for r in csv.DictReader(open(R + "noise.tsv"), delimiter="\t") if r["run"].startswith("harness")]
+# Twice the standard deviation of the difference between two single runs, from the four harness runs of the final code.
+NB = 2 * math.sqrt(2) * statistics.stdev(float(r["bpb"]) for r in noise)
+NC = 2 * math.sqrt(2) * statistics.stdev(float(r["core"]) for r in noise)
+# Pairs that also change a second component (see the notes in ablations.tsv).
+SECOND = {"n-gram table rows 64 -> 256 values", "n-gram rows 256 -> 512 values + canonical keys",
+          "all three, second base", "document masking"}
+DISPLAY = {"host memory": "host-memory tables", "format text": "format-aligned data",
+           "architecture and size": "network and size", "throughput": "throughput"}
+
 fig, ax = plt.subplots(figsize=(7.0, 2.85))
-ax.add_patch(Rectangle((-0.0084, -0.0158), 0.0168, 0.0316, facecolor="#f1f0ec", edgecolor="none", zorder=0))
-ax.text(0.0092, -0.0158, "single-run noise (2 sd)", fontsize=7, color=INK2, va="bottom", ha="left", zorder=1)
+ax.add_patch(Rectangle((-NB, -NC), 2 * NB, 2 * NC, facecolor="#f1f0ec", edgecolor="none", zorder=0))
 ax.axhline(0, color=MUTED, linewidth=0.6, zorder=1)
 ax.axvline(0, color=MUTED, linewidth=0.6, zorder=1)
-# More training tokens move both scores together: about +0.030 CORE per 0.055 bpb (one e-fold of tokens).
-ax.plot([0, 0.055], [0, 0.030], color=INK2, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
-ax.text(0.0555, 0.0312, "more tokens\n(one e-fold)", fontsize=7, color=INK2, ha="left", va="bottom")
+# Token budget alone: two pairs of 12-layer models that differed only in their time budget gave -0.0325 bpb and
+# +0.0269 CORE per e-fold of tokens (scripts/class_slopes.py).
+TOK = 0.0269 / 0.0325
+ax.plot([0, 0.066], [0, 0.066 * TOK], color=INK2, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+ax.text(0.0655, 0.0585, "token budget only\n(12-layer pairs)", fontsize=7, color=INK2, ha="right", va="bottom")
 
-harness = [r for r in rows if r["source"] == "harness"]
-chip = [r for r in rows if r["source"] != "harness"]
-for r in harness:
-    ax.scatter(-r["d_bpb"], r["d_core"], s=34, color=FAMILY[r["family"]], edgecolors="white", linewidths=1.2,
-               zorder=3)
-for r in chip:
-    if r["change"].endswith("pair 2"):  # its bpb difference includes other changes: plot CORE only, at bpb 0
+for r in rows:
+    if r["change"].endswith("pair 2"):  # its arms differ in other components too, so its bpb is not comparable
         continue
-    ax.scatter(-r["d_bpb"], r["d_core"], s=34, marker="D", color=FAMILY[r["family"]], edgecolors="white",
-               linewidths=1.2, zorder=3)
+    marker = "o" if r["source"] == "harness" else "D"
+    color = FAMILY[r["family"]]
+    if r["change"] in SECOND:
+        ax.scatter(-r["d_bpb"], r["d_core"], s=30, marker=marker, facecolors="white", edgecolors=color,
+                   linewidths=1.5, zorder=3)
+    else:
+        ax.scatter(-r["d_bpb"], r["d_core"], s=34, marker=marker, color=color, edgecolors="white", linewidths=1.2,
+                   zorder=3)
 for r in ind:
     ax.scatter(-float(r["d_bpb"]), float(r["d_core"]), s=40, marker="s", facecolors="white",
                edgecolors=FAMILY[r["family"]], linewidths=1.6, zorder=3)
@@ -113,38 +127,45 @@ def label(x, y, text, dx=4, dy=0, ha="left"):
                 va="center", zorder=4)
 
 by = {r["change"]: r for r in rows}
-r = by["add the one-touch memory (10B rows)"]; label(-r["d_bpb"], r["d_core"], "one-touch memory", dy=-7)
-r = by["n-gram table rows 64 -> 256 values"]; label(-r["d_bpb"], r["d_core"], "n-gram rows x4", dy=-8)
-r = by["bracket documents (0.5%)"]; label(-r["d_bpb"], r["d_core"], "brackets alone", dx=-6, ha="right")
-r = by["all three, rebuilt data pipeline"]; label(-r["d_bpb"], r["d_core"], "layouts + brackets + answer weight",
-                                                  dx=6)
-r = by["question layouts (2% of characters)"]; label(-r["d_bpb"], r["d_core"], "layouts alone", dx=6)
+r = by["add the one-touch memory (10B rows)"]; label(-r["d_bpb"], r["d_core"], "sign memory", dx=6)
+r = by["n-gram table rows 64 -> 256 values"]; label(-r["d_bpb"], r["d_core"], "n-gram rows 64" + r"$\to$" + "256",
+                                                    dy=8)
+r = by["bracket documents (0.5%)"]; label(-r["d_bpb"], r["d_core"], "bracket documents", dx=6)
+r = by["all three, rebuilt data pipeline"]; label(-r["d_bpb"], r["d_core"], "all three format changes", dx=6)
+r = by["question layouts (2% of characters)"]; label(-r["d_bpb"], r["d_core"], "question layouts", dx=6)
 r = by["document masking"]; label(-r["d_bpb"], r["d_core"], "document masking", dx=6)
 r = by["24 -> 22 layers at width 1536 (+21% tokens)"]; label(-r["d_bpb"], r["d_core"], "22 layers", dx=6, dy=-5)
-r = by["n-gram rows 256 -> 512 values + canonical keys"]; label(-r["d_bpb"], r["d_core"], "512-value rows", dx=5, dy=8)
+r = by["n-gram rows 256 -> 512 values + canonical keys"]; label(-r["d_bpb"], r["d_core"], "512-value rows", dx=-6,
+                                                                 ha="right", dy=5)
 for r in ind:
     x, y = -float(r["d_bpb"]), float(r["d_core"])
-    name = {"The two tables": "their tables", "Re-laid text and data selection": "their re-laid text",
+    name = {"The two tables": "their tables", "Re-laid text and data selection": "their reformatted text",
             "Throughput: kernels, fp8, overlapping compute with communication": "their throughput",
             "Recipe and shape: value embeddings, 18x1536, schedule, weight decay": "their recipe and shape",
             "Mixture of experts": "their MoE"}[r["component"]]
-    label(x, y, name, dx=6)
+    if name == "their MoE":
+        label(x, y, name, dx=-6, ha="right")
+    else:
+        label(x, y, name, dx=6)
 
-ax.set_xlabel(r"bpb reduction ($-\Delta$bpb; right is better)")
-ax.set_ylabel(r"CORE gain ($\Delta$CORE; up is better)")
+ax.set_xlabel(r"reduction in bpb ($-\Delta$bpb)")
+ax.set_ylabel(r"change in CORE ($\Delta$CORE)")
 ax.set_xlim(-0.014, 0.066)
 ax.set_ylim(-0.026, 0.084)
 ax.grid(color=GRID, linewidth=0.5, zorder=0)
-handles = [Patch(color=c, label=f) for f, c in FAMILY.items()]
+handles = [Patch(color=c, label=DISPLAY[f]) for f, c in FAMILY.items()]
+handles += [Patch(facecolor="#f1f0ec", edgecolor="none", label="noise of a pair (" + r"$\pm$" + "2 sd)")]
 handles += [Line2D([], [], marker="o", linestyle="", color=INK2, markersize=5, label="ours, harness pair"),
-            Line2D([], [], marker="D", linestyle="", color=INK2, markersize=4.5, label="ours, own full-length pair"),
+            Line2D([], [], marker="D", linestyle="", color=INK2, markersize=4.5, label="ours, own-instance pair"),
+            Line2D([], [], marker="o", linestyle="", markerfacecolor="white", markeredgecolor=INK2, markersize=5,
+                   label="ours, also changes a second component"),
             Line2D([], [], marker="s", linestyle="", markerfacecolor="white", markeredgecolor=INK2, markersize=5,
                    label="independent entry (self-reported)")]
 ax.legend(handles=handles, frameon=False, fontsize=7, loc="upper left", bbox_to_anchor=(1.0, 1.0))
 fig.tight_layout()
 fig.savefig("assets/fig1_loss_vs_answers.png", dpi=200)
 
-# ---------------------------------------------------------------- Figure 2: where the format text's gain lands
+# ---------------------------------------------------------------- Figure 2: the format gain by task
 tasks = [t for t in fp if t not in ("CORE", "val_bpb")]
 tasks.sort(key=lambda t: float(fp[t]["delta_pair1"]) + float(fp[t]["delta_pair2"]))
 nice = lambda t: t.replace("bigbench_", "").replace("agi_eval_", "").replace("_", " ")

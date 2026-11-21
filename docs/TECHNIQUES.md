@@ -1,6 +1,6 @@
 # Techniques
 
-How each part of the Round 2 recipe works. [RESULTS.md](RESULTS.md) has what each part bought, and
+How each part of the Round 2 recipe works. [RESULTS.md](RESULTS.md) has the measured effect of each part, and
 [CODE-MAP.md](CODE-MAP.md) gives the line numbers of every function named here.
 
 - [The setting](#the-setting)

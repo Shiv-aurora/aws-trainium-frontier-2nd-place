@@ -9,7 +9,7 @@
 This is my entry to the AWS Trainium Frontier Competition (September to November 2026). Every entrant trained a
 language model from random weights on Trainium2 within a fixed time and was scored on the result. This repository
 holds the exact Round 2 files the organizers trained and scored, my Round 1 package, the scores of every run I
-sent, and an account of what each part of the recipe bought.
+sent, and matched-pair measurements of what each part of the recipe changed.
 
 | | Round 1 | Round 2 |
 |---|---|---|
@@ -29,26 +29,31 @@ is better): mine was 0.0248.
   <sub>The final Round 2 board. No entry beat this one on both scores at once.</sub>
 </p>
 
-## The short version
+## Main findings
 
-- **Host memory buys loss.** The server has 2 TiB of DRAM that standard training leaves idle. I used it for tables
+- **Host-memory tables lowered bpb without a detectable change in CORE.** The server has 2 TiB of DRAM that standard
+  training leaves idle. I used it for tables
   trained by the loss gradient: a 143 GB n-gram embedding table and an 80 GB memory of ten billion rows. Widening the
-  table's rows lowered bpb by 0.009 and adding the memory by 0.023. Neither raised CORE.
-- **Format buys answers.** Laying out about 2.5% of the corpus's own text the way few-shot evaluations lay out
-  questions, with answer tokens weighted 12x in the loss, raised CORE by 0.066 to 0.076 in four separate pairs of
-  runs. bpb did not move. Four tasks carry almost all of that gain.
-- **The network buys both.** More tokens, document masking and the model's shape moved bpb and CORE together.
-- **Single runs are noisy.** The same code scored between 0.349 and 0.367 CORE across four scored runs. I judged
-  every change on full four-hour runs, with that noise in view.
-- **Most of what I tried did not help.** More of each working component, more recall, data selection, other made text,
+  table's rows lowered bpb by 0.009 and adding the memory by 0.023; CORE changed by −0.001 and −0.004.
+- **Format-aligned text raised CORE without changing bpb.** Laying out about 2.5% of the corpus's own text the way few-shot evaluations lay out
+  questions, with answer tokens weighted 12x in the loss, raised CORE by 0.066 to 0.076 in four pairs of runs,
+  with bpb within 0.002. Four tasks with short, fixed-format answers account for 93-98% of that gain.
+- **Changes to the network moved both.** More tokens, document masking and the model's shape moved bpb and CORE
+  together. Within each class, the slope of the CORE change on the bpb change is +0.04 (95% interval −0.46 to +0.54)
+  for ten table changes, against −0.83 (−1.11 to −0.55) for two 12-layer pairs that differ only in their token
+  budget. Ten network changes give −1.30 (−1.60 to −1.00), but three large regressions drive that number.
+- **Single runs are noisy.** The same code scored between 0.349 and 0.367 CORE across four scored runs, so one pair
+  of runs cannot resolve a CORE change below about 0.022. I judged changes on full four-hour runs, with that noise in
+  view.
+- **Most of what I tried did not help.** More of each working component, more recall, data selection, other constructed text,
   and changes to the network and optimizer: [docs/RESULTS.md](docs/RESULTS.md#what-did-not-work) lists each one against a
   matched base, with the causes of the clear losses.
 
 <p align="center">
   <img src="assets/fig1_loss_vs_answers.png" alt="Change in bpb against change in CORE for matched pairs of full runs" width="860">
   <br>
-  <sub>Each point is a pair of full four-hour runs that differ by one component. Hollow squares are the third-place
-  entry's own published numbers.</sub>
+  <sub>Each point is a pair of full four-hour runs that differ by one component. Open circles also change a second
+  component; open squares are the third-place entry's own published numbers.</sub>
 </p>
 
 ## What is in this repository
@@ -65,7 +70,7 @@ round1/
   PRESET.txt         the switches its preset expands to
 docs/
   TECHNIQUES.md      how each part of the recipe works
-  RESULTS.md         what each part bought, the noise, and everything that did not work
+  RESULTS.md         what each part changed, the noise, and everything that did not work
   THROUGHPUT.md      how the step got fast on Trainium2
   CODE-MAP.md        where each technique lives in train.py, by line
 scripts/             rebuild RECIPE.md, PRESET.txt, CODE-MAP.md, KERNELS.md, the figures and the result tables
@@ -140,16 +145,16 @@ The final Round 2 checkpoint (121 GB) is not hosted here.
 
 ## Lessons
 
-- **Spend each resource on the score it can move.** Host-memory tables bought bpb and no CORE; format-aligned text
-  bought CORE and no bpb; only a better network, or more tokens through it, bought both.
+- **Match the change to the score.** Host-memory tables lowered bpb but not CORE; format-aligned text raised CORE but
+  not bpb; only changes to the network, or more tokens through it, moved both.
 - **Judge on full-length runs.** A recurrent-core variant that led a transformer variant of the recipe by 0.0055 bpb
   after 300 steps finished at 0.709 bpb and 0.306 CORE, against the recipe's 0.673 and 0.356. Several architecture
   verdicts also flipped with scale.
 - **Measure the noise before reading a result.** CORE's standard deviation across runs of the same code was about
-  0.008, so one pair of runs cannot resolve a CORE change under about 0.015.
-- **Speed is the largest lever left.** The third-place entry ran 1.45x more tokens per second with FP8 NKI kernels.
-  At the measured token rate, that is worth roughly 0.02 bpb and 0.011 CORE, the largest single difference between
-  the two recipes.
+  0.008, so the difference between two single runs has a standard deviation of about 0.011, and one pair cannot
+  resolve a CORE change under about 0.022.
+- **Throughput is still a lever.** The third-place entry ran 1.45x more tokens per second with FP8 NKI kernels. If
+  the 12-layer token relation holds at this scale, that is worth roughly 0.012 bpb and 0.010 CORE.
 
 ## Acknowledgments
 

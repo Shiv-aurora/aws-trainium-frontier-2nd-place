@@ -78,7 +78,7 @@ to 0.0016, so differences under about 0.003 are not resolved.
 | wider n-gram embedding (192) | +0.0010 | lower training loss: the extra capacity memorized |
 | n-gram orders 2, 3, 4, 5 | +0.0016 | |
 | 8,192 buckets; 262,144 buckets | −0.0005 / 0.0000 | two pairs on different bases; no gain |
-| weight decay 0.03 on the table | +0.0012 | the best dose was about 0.005 |
+| weight decay 0.03 on the table | +0.0012 | the best value was about 0.005 |
 | **Data** | | |
 | unseen documents saved for the end of training | +0.0023 | |
 | reshuffled second-epoch replay | +0.0013 | |

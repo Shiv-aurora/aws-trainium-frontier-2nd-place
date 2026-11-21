@@ -1,13 +1,15 @@
 # Throughput on Trainium2
 
-Under a fixed time, throughput is tokens, and an e-fold of tokens was worth about 0.05 bpb and 0.03 CORE
-([RESULTS.md](RESULTS.md)). This page lists what made the step fast on the Neuron stack (PyTorch/XLA through
+Under a fixed time, throughput is tokens. In two pairs of 12-layer models that differed only in their time budget, an
+e-fold of tokens was worth about 0.03 bpb and 0.027 CORE ([RESULTS.md](RESULTS.md)); no such pair exists at the final
+scale. This page lists what made the step fast on the Neuron stack (PyTorch/XLA through
 torch-neuronx). [CODE-MAP.md](CODE-MAP.md) gives the line numbers.
 
 ## Round 1: one chip, one change at a time
 
 On one Trainium2 chip, with a 30-minute budget and a depth-8, width-768 model, I measured changes one at a time.
-Throughput rose from 94k to 338k tokens/s (3.6x) while the model also grew, and later to about 362k.
+The changes in the table compound to about 2.7x. Over the course of development throughput rose from 94k to 338k
+tokens/s (3.6x), including smaller changes not measured in isolation, and later reached about 362k.
 
 | Change | What it removes | Speed-up |
 |---|---|---:|
@@ -22,7 +24,7 @@ Throughput rose from 94k to 338k tokens/s (3.6x) while the model also grew, and 
 All but the last leave the arithmetic unchanged or change only rounding. Most of the gain came from removing work
 that the compiler or runtime adds around the math: per-parameter launches, host synchronizations, layout copies, an
 embedding backward lowered to a dense one-hot matmul, and many small matmuls. Hand-written NKI programs for the block
-added 18% on top. Changing the numerics paid less: FP8 weight-gradient matmuls added 2.5%.
+added 18% on top. Changes to the numerics gained less: FP8 weight-gradient matmuls added 2.5%.
 
 The 45 NKI kernels of the final Round 1 package are indexed in [round1/KERNELS.md](../round1/KERNELS.md).
 
@@ -55,8 +57,19 @@ What made it fast:
 - **The save.** All ranks pack the table to 4 bits in parallel and write their slices of the checkpoint through a
   memory map. The run measures the save at start-up and stops training in time for it.
 
+## Step time and host dependence
+
+On a variant of the final recipe, with the host in its default state, the step (median 1.255 s) was four micro-batches
+of 289 ms of chip work each plus a 75 ms optimizer phase. The host-side table update (242 ms a step, in 72 slices),
+the table read-ahead (28 ms) and the copy of memory rows to the chips (25 ms) all overlapped with chip work.
+
+The step still depends on the host. Binding every rank's host memory to one of the two CPU sockets lengthened the
+optimizer phase from 75 to 273 ms and the step by 15.5%, with the chips' work unchanged. 96 CPU-bound processes on the
+192 vCPUs cut throughput by 25% in short runs. Parameters in host memory tie the token count, and so both scores, to
+host conditions that the harness neither controlled nor reported.
+
 ## The gap that remained
 
 The third-place entry ran 1.45x more tokens per second (0.86 s per step, 0.71B active parameters) with hand-written
-FP8 NKI kernels for attention, the MLP and the loss head. At the token rate above, that is worth roughly 0.02 bpb and
-0.011 CORE: the largest single difference between the two recipes. All matmuls in my final run were bf16.
+FP8 NKI kernels for attention, the MLP and the loss head. If the 12-layer token relation holds at this scale, that
+is worth roughly 0.012 bpb and 0.010 CORE. All matmuls in my final run were bf16.

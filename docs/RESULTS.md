@@ -1,12 +1,12 @@
 # Results
 
-What each part of the recipe bought, measured with matched pairs of full four-hour runs.
+What each part of the recipe changed, measured with matched pairs of full four-hour runs.
 
 - [The final recipe](#the-final-recipe)
-- [What each component buys](#what-each-component-buys)
-- [Where the format gain lands](#where-the-format-gain-lands)
-- [Why the tables buy loss but not answers](#why-the-tables-buy-loss-but-not-answers)
-- [Measuring under noise](#measuring-under-noise)
+- [Effects of each component](#effects-of-each-component)
+- [The format gain by task](#the-format-gain-by-task)
+- [Sources of the table gains](#sources-of-the-table-gains)
+- [Measurement noise](#measurement-noise)
 - [What did not work](#what-did-not-work)
 - [The data files](#the-data-files)
 
@@ -25,11 +25,11 @@ machine), and my first full run, a dense model with a narrow n-gram table, score
   <sub>The final recipe on each CORE task (my server; CORE 0.3562).</sub>
 </p>
 
-## What each component buys
+## Effects of each component
 
-Each row is a pair of full four-hour runs. Each arm is a single run, so I read only changes larger than the noise
-measured [below](#measuring-under-noise): about 0.008 bpb and 0.015 CORE at two standard deviations. Rows come from
-different stages of development, so only the difference within a row is comparable.
+Each row is a pair of full four-hour runs. Each arm is a single run, so I read only changes larger than twice the
+standard deviation of the difference between two single runs, measured [below](#measurement-noise): about 0.012 bpb
+and 0.022 CORE. Rows come from different stages of development, so only the difference within a row is comparable.
 
 | Change | Δ bpb | Δ CORE | Note |
 |---|---:|---:|---|
@@ -54,7 +54,7 @@ different stages of development, so only the difference within a row is comparab
 | shape 26x1664 → 24x1536 (+27% tokens) † | −0.006 | +0.002 | |
 | shape 24x1536 → 22x1408 (more tokens) † | +0.000 | +0.000 | |
 | depth 24 → 22 at width 1536 (+21% tokens) | +0.006 | −0.018 | |
-| one e-fold more training tokens | −0.04 to −0.06 | +0.025 to +0.030 | across runs of the same code |
+| token budget only, per e-fold of tokens | −0.031 to −0.034 | +0.024 to +0.030 | two pairs of 12-layer models that differ only in their time budget; no such pair at the final scale |
 | third-place entry: throughput | −0.035 | +0.037 | self-reported |
 | third-place entry: recipe and shape | −0.033 | +0.048 | self-reported |
 
@@ -65,24 +65,28 @@ final recipe does not use. The run labels of both arms of every pair are in
 
 Three patterns:
 
-- **Tables lowered loss and never raised accuracy.** Widening the n-gram rows from 64 to 256 values gained 0.009 bpb
+- **Host-memory tables lowered bpb without a detectable change in CORE.** Widening the n-gram rows from 64 to 256 values gained 0.009 bpb
   and adding the memory 0.023 more, while CORE moved by −0.001 and −0.004, inside its noise. Rows of 512 values gave
   no further gain in either pair that tried them. The third-place entry's two tables (an n-gram table
-  of 2^30 rows and an output-side table of 2^32 rows keyed on 16 tokens, over 800 GB together) bought 0.049 bpb and
-  cost 0.012 CORE.
-- **Format-aligned text raised accuracy and left loss alone.** Question layouts alone raised CORE by 0.033, bracket
-  documents by 0.023 and an answer weight of 8 by 0.008. All three together raised CORE by 0.066 and 0.070 in two
+  of 2^30 rows and an output-side table of 2^32 rows keyed on 16 tokens, over 800 GB together) lowered bpb by 0.049
+  and CORE by 0.012.
+- **Format-aligned text raised CORE and left bpb unchanged.** Question layouts alone raised CORE by 0.033 and bracket
+  documents by 0.023; answer weighting alone (+0.008) is within the noise. All three together raised CORE by 0.066 and 0.070 in two
   harness pairs, and by 0.072 and 0.076 in two pairs I trained and scored myself, while bpb moved by at most 0.002
   where comparable.
 - **Changes to the network moved both.** Document masking gave −0.014 bpb and +0.017 CORE. Under a fixed time,
-  shape trades parameters for tokens. Across runs of the same code that processed different numbers of tokens
-  (machines of different speed, shortened budgets), bpb fell by 0.04 to 0.06 and CORE rose by 0.025 to 0.030 per
-  e-fold of training tokens.
+  shape trades parameters for tokens. Two pairs of 12-layer models that differed only in their time budget gave
+  −0.031 and −0.034 bpb and +0.024 and +0.030 CORE per e-fold of training tokens.
 
-So the exchange rate between bpb and CORE depends on the mechanism, not on the model: about −0.1 to −0.25 points of
-CORE per point of bpb for tables, no bpb change at all for format text, and +0.5 to +1.5 for changes to the network.
+Single pairs are noisy, so the classes are compared by fitting ΔCORE = β·Δbpb through the origin within each class,
+with the CORE noise of a pair difference (0.011): β = +0.04 (95% interval −0.46 to +0.54) for ten table changes,
+against −0.83 (−1.11 to −0.55) for the two 12-layer token pairs. Ten network and optimizer changes give −1.30 (−1.60 to
+−1.00), but three large regressions (the collapsed residual scalars, twice, and the recurrent core) drive that number;
+the seven moderate network changes alone give −0.54 (−1.98 to +0.89), which the pairs do not resolve.
+[scripts/class_slopes.py](../scripts/class_slopes.py) lists every pair it uses or leaves out and writes
+[round2/results/class_slopes.tsv](../round2/results/class_slopes.tsv).
 
-## Where the format gain lands
+## The format gain by task
 
 <p align="center">
   <img src="../assets/fig2_format_tasks.png" alt="Change in each task's centered accuracy when format-aligned text is added" width="420">
@@ -93,32 +97,33 @@ CORE per point of bpb for tables, no bpb change at all for format text, and +0.5
 
 In both pairs four tasks carry the gain: dyck languages (+0.75 and +0.74 centered accuracy), CommonsenseQA (+0.49,
 +0.44), BoolQ (+0.21, +0.28) and SQuAD (+0.10, +0.10). Together they account for 98% and 93% of the change in CORE.
-No other task moved by more than 0.06 in both pairs, and the knowledge-heavy tasks (ARC, HellaSwag, PIQA, OpenBookQA)
-did not move.
+The other 18 tasks changed by between −0.084 and +0.060, and the knowledge-heavy tasks (ARC, HellaSwag, PIQA,
+OpenBookQA) by at most 0.034.
 
 Without the format text the model scored at chance on CommonsenseQA (0.01 and 0.10 centered) and BoolQ (0.03 and
 −0.06), and close to zero on dyck (0.06 to 0.08). These are the tasks with the shortest answers: CommonsenseQA and
-BoolQ are scored on a single answer token, a letter or a yes/no, and dyck's answers average 1.9 tokens. What the text
-taught was how to give an answer in the evaluation's form. A small model's few-shot score measures format competence
-as much as knowledge.
+BoolQ are scored on a single answer token, a letter or a yes/no, and dyck's answers average 1.9 tokens. The pattern is
+consistent with the text teaching the model to give an answer in the evaluation's form rather than adding knowledge. No
+control with shuffled answers was run, and the overlap between the collected question-answer pairs and the evaluation
+items was not measured.
 
-## Why the tables buy loss but not answers
+## Sources of the table gains
 
-The validation text comes from the same web corpus as the training text, and web text repeats itself: boilerplate,
-templates, near-duplicate pages, quotations. The tables store how such text continues:
+The validation text comes from the same web corpus as the training text, so part of the tables' gain could be recall
+of text that recurs across web pages. On a 1M-token sample of the public validation stream (1,684 documents), 37
+documents (2.05% of the bytes) have at least a quarter of their tokens in runs of 32 or more tokens predicted with loss
+under 0.1 nats by the final recipe. Most are syndicated science press releases. Taking them out raises the final
+recipe's bpb by 0.010, an n-gram-table model's by 0.006 and a dense model's by 0.003. The n-gram table's own gain over
+the dense model (0.020 bpb) keeps 88% of its size on the remaining documents. So recall of near-duplicated documents
+explains part of the memory's and the passage store's gain, and little of the n-gram table's.
 
-- the n-gram table, for frequent short contexts;
-- the memory, for rarer eight-token ones;
-- the passage store, for whole recurring passages.
+Why lower bpb from the tables does not raise CORE is a hypothesis, not a measurement: the tables mostly improve tokens
+fixed by the local context, which all candidate answers in a multiple-choice comparison share, and CORE's
+language-modeling tasks continue new text the tables are unlikely to hold. The third-place entrant reached a similar
+reading of their tables: their entry, with the largest tables, had the lowest bpb of the ten finalists and placed
+third on the combined score.
 
-Held-out text shares many of those continuations. CORE prompts are new text in fixed formats, whose answers rarely
-continue an eight-token context seen in training, so the memory has little to recall.
-
-Where a table predicts a token well, it also takes over the network's gradient on that token. That is why the memory
-is withheld from most sequences early in the run. The third-place entrant reached the same reading of their tables:
-their entry, with the largest tables, had the lowest bpb of the ten finalists and placed third on the combined score.
-
-## Measuring under noise
+## Measurement noise
 
 | The final recipe, trained and scored by | bpb | CORE |
 |---|---:|---:|
@@ -128,13 +133,15 @@ their entry, with the largest tables, had the lowest bpb of the ten finalists an
 | the harness, run 3 | 0.6819 | 0.3544 |
 | the harness, run 4 | 0.6818 | 0.3493 |
 
-Harness runs 2 to 4 agree in bpb to 0.0002, yet spread 0.005 in CORE. Run 1's lower bpb fits more steps in the same
-four hours (the harness reports no step counts). CORE's standard deviation over the four harness runs is 0.008.
+Harness runs 2 to 4 agree in bpb to 0.0002, yet spread 0.005 in CORE. Run 1's lower bpb fits about a quarter more
+tokens in the same four hours; the harness reports no step counts, so this is not verified. CORE's standard deviation
+over the four harness runs is 0.008 (95% interval 0.0045 to 0.029 from four runs).
 
 Two lessons follow.
 
-- **One pair of runs cannot resolve a CORE change below about 0.015.** Most changes I tried after the recipe settled
-  were of size 0.002 to 0.005, so their verdicts were coin flips.
+- **One pair of runs cannot resolve a CORE change below about 0.022.** The difference between two single runs has a
+  standard deviation of about 0.011 CORE. Most changes I tried after the recipe settled were of size 0.002 to 0.005,
+  well inside that.
 - **bpb is precise but tied to the machine's speed.** bpb depends on the token count, so a pair is clean only when
   both arms ran on the same machine state.
 
