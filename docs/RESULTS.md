@@ -268,10 +268,10 @@ including U-Net skips, backout, a gated previous-token mix and a parallel block.
 0.037 bpb. A wider n-gram embedding lowered training loss but raised bpb. Several hand-written NKI kernels were slower
 than the compiler's code. [round1/README.md](../round1/README.md#what-did-not-work) lists about forty such runs.
 
-### Excluded by the rules
+### Tried, but not in the final recipe
 
-Two methods are not in the recipe because the competition's rules excluded them. Their measurements fit the pattern
-above:
+Two more methods were tested and left out of the final recipe: the count store exceeds the setting's size limit, and
+the setting does not allow program-generated training data. Their measurements fit the pattern above:
 
 - **A store of next-token counts for 8-token contexts, gathered during the run.** It lowered bpb by 0.014 on its first
   test and by 0.090 at its largest, with CORE unchanged (−0.005, then 0.000, the latter with other changes).

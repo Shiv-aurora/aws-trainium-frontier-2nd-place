@@ -20,6 +20,11 @@ sent, and matched-pair measurements of what each part of the recipe changed.
 | Training speed | about 362k tokens/s | 842k tokens/s, 42% of peak bf16 FLOPs |
 | Result | 0.9508 bpb, **6th** | 0.6734 bpb, 0.3666 CORE, **2nd of 10** |
 
+**Paper.** *Dissociating Held-Out Loss and Few-Shot Accuracy in Small-Budget Language Model Pretraining*
+(Shivam Arora, Villanova University), arXiv preprint, December 2026. The paper uses the matched pairs in this
+repository to show that host-memory tables lower bpb without changing CORE, while format-aligned data raises CORE at
+constant bpb.
+
 Lower bpb is better; higher CORE is better. Round 2 ranked the finalists on a composite of the two scores (lower
 is better): mine was 0.0248.
 
